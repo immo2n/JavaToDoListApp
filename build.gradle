@@ -1,0 +1,105 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'org.todolist'
+version = '1.0'
+
+application {
+    mainClass = 'org.todolist.Main'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// Create a fat JAR with all dependencies
+jar {
+    archiveBaseName = 'ToDoList'
+    archiveVersion = project.version
+    
+    manifest {
+        attributes(
+            'Main-Class': 'org.todolist.Main',
+            'Implementation-Title': 'ToDo List App',
+            'Implementation-Version': project.version
+        )
+    }
+    
+    // Include all dependencies in the JAR
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// Task to create a distributable JAR
+task distJar(type: Jar) {
+    archiveBaseName = 'ToDoList'
+    archiveVersion = project.version
+    archiveClassifier = 'all'
+    
+    manifest {
+        attributes(
+            'Main-Class': 'org.todolist.Main',
+            'Implementation-Title': 'ToDo List App',
+            'Implementation-Version': project.version
+        )
+    }
+    
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    with jar
+    
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// Task to build for Linux
+task buildLinux {
+    dependsOn distJar
+    doLast {
+        println "Linux build complete: build/libs/ToDoList-${project.version}-all.jar"
+        println "Run with: java -jar build/libs/ToDoList-${project.version}-all.jar"
+    }
+}
+
+// Task to build for Windows
+task buildWindows {
+    dependsOn distJar
+    doLast {
+        println "Windows build complete: build/libs/ToDoList-${project.version}-all.jar"
+        println "Run with: java -jar build/libs/ToDoList-${project.version}-all.jar"
+    }
+}
+
+// Task to build for both platforms
+task buildAll {
+    dependsOn buildLinux, buildWindows
+    doLast {
+        println "\n=== Build Complete ==="
+        println "Executable JAR: build/libs/ToDoList-${project.version}-all.jar"
+        println "This JAR works on both Linux and Windows"
+        println "\nTo run:"
+        println "  Linux:   java -jar build/libs/ToDoList-${project.version}-all.jar"
+        println "  Windows: java -jar build\\libs\\ToDoList-${project.version}-all.jar"
+    }
+}
